@@ -10,17 +10,22 @@ class DeleteCurrentSwipeUseCase(
         val message = messageRepository.getFullMessage(messageId)
             ?: return ICResult.Error(Error.IncorrectId)
 
-        if (message.swipes.size < 2) return ICResult.Error(Error.FewSwipes)
+        val activeSwipes = message.swipes.filterNot { it.deleted }
+        if (activeSwipes.size < 2) return ICResult.Error(Error.FewSwipes)
 
-        val swipe = message.swipes
-            .getOrNull(message.selectedSwipeIndex)
-            ?.copy(deleted = true) ?: return ICResult.Error(Error.IncorrectSelectedSwipeId)
+        val swipe = activeSwipes.getOrNull(message.selectedSwipeIndex)
+            ?: return ICResult.Error(Error.IncorrectSelectedSwipeId)
+
+        val rawIndex = message.swipes.indexOfFirst { it.swipeId == swipe.swipeId }
+        if (rawIndex < 0) return ICResult.Error(Error.IncorrectSelectedSwipeId)
 
         val updatedSwipes = message.swipes.toMutableList()
-        updatedSwipes[message.selectedSwipeIndex] = swipe
+        updatedSwipes[rawIndex] = swipe.copy(deleted = true)
 
+        val remainingActiveCount = activeSwipes.size - 1
         val updatedMessage = message.copy(
-            selectedSwipeIndex = (message.selectedSwipeIndex - 1).coerceIn(0 until message.swipes.size - 1),
+            selectedSwipeIndex = (message.selectedSwipeIndex - 1)
+                .coerceIn(0, remainingActiveCount - 1),
             swipes = updatedSwipes
         )
 
