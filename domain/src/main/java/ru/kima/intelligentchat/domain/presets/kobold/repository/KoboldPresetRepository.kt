@@ -8,4 +8,5 @@ interface KoboldPresetRepository {
     suspend fun getPreset(id: Long): KoboldPreset?
     suspend fun insertPreset(preset: KoboldPreset): Long
     suspend fun updatePreset(preset: KoboldPreset)
+    suspend fun deletePreset(id: Long)
 }

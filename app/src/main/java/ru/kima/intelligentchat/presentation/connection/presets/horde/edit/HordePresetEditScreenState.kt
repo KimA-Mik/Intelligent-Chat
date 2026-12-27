@@ -6,7 +6,9 @@ sealed interface HordePresetEditScreenState {
     data class Preset(
         val preset: KoboldPreset = KoboldPreset(),
         val saveAsDialog: Boolean = false,
-        val saveAsName: String = ""
+        val saveAsName: String = "",
+        val deleteDialog: Boolean = false,
+        val canDelete: Boolean = false
     ) : HordePresetEditScreenState
 
     data object NoPreset : HordePresetEditScreenState

@@ -6,6 +6,9 @@ sealed interface UserEvent {
     data class UpdateSaveAsName(val name: String) : UserEvent
     data object AcceptSaveAsDialog : UserEvent
     data object DismissSaveAsDialog : UserEvent
+    data object DeletePreset : UserEvent
+    data object AcceptDeletePresetDialog : UserEvent
+    data object DismissDeletePresetDialog : UserEvent
     data class EditTitle(val title: String) : UserEvent
     data class EditTemperature(val temperature: Float) : UserEvent
     data class EditTopK(val topK: Int) : UserEvent

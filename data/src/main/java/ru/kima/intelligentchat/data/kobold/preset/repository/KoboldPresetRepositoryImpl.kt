@@ -32,4 +32,8 @@ class KoboldPresetRepositoryImpl(
     override suspend fun updatePreset(preset: KoboldPreset) {
         dao.update(preset.toEntity())
     }
+
+    override suspend fun deletePreset(id: Long) {
+        dao.delete(id)
+    }
 }
