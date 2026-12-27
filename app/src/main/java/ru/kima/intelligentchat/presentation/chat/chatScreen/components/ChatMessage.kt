@@ -33,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -292,9 +293,6 @@ fun AnimatedText(
         )
     }
 
-    var italicIndex by remember(text) { mutableIntStateOf(-1) }
-    var quoteIndex by remember(text) { mutableIntStateOf(-1) }
-    var parent by remember(text) { mutableStateOf<ASTNode?>(null) }
     val imageTransformer = LocalImageTransformer.current
     AnimatedContent(
         targetState = text to currentSwipe,
@@ -302,86 +300,95 @@ fun AnimatedText(
         label = "",
         modifier = modifier,
         transitionSpec = { animationSpec }) {
-        Markdown(
-            it.first,
-            colors = markdownColor(),
-            typography = markdownTypography(),
-            flavour = CommonMarkFlavourDescriptor(),
-            imageTransformer = imageTransformer,
-            retainState = true,
-            annotator = markdownAnnotator { content, child ->
-                if (parent != child.parent) {
-                    parent = child.parent
-                    italicIndex = -1
-                    quoteIndex = -1
-                }
+        var italicStart = -1
+        var quoteStart = -1
+        var parent: ASTNode? = null
+        key(it.first) {
+            Markdown(
+                it.first,
+                colors = markdownColor(),
+                typography = markdownTypography(),
+                flavour = CommonMarkFlavourDescriptor(),
+                imageTransformer = imageTransformer,
+                immediate = true,
+                annotator = markdownAnnotator { content, child ->
+                    if (parent != child.parent) {
+                        parent = child.parent
+                        italicStart = -1
+                        quoteStart = -1
+                    }
 
-                when {
-                    child.type == MarkdownTokenTypes.EMPH && child.endOffset - child.startOffset == 1 -> {
-                        if (italicIndex < 0) {
-                            italicIndex = pushStyle(italicStyle)
-                        } else {
-                            pop()
-                            italicIndex = -1
+                    when {
+                        child.type == MarkdownTokenTypes.EMPH && child.endOffset - child.startOffset == 1 -> {
+                            if (italicStart < 0) {
+                                italicStart = length
+                            } else {
+                                if (italicStart < length) {
+                                    addStyle(italicStyle, italicStart, length)
+                                }
+                                italicStart = -1
+                            }
+                            return@markdownAnnotator true
                         }
-                        return@markdownAnnotator true
-                    }
 
-                    child.type == MarkdownTokenTypes.DOUBLE_QUOTE -> {
-                        val quote = content.substring(child.startOffset, child.endOffset)
-                        if (quoteIndex < 0) {
-                            append(quote)
-                            quoteIndex = pushStyle(quoteStyle)
-                        } else {
-                            pop()
-                            quoteIndex = -1
-                            append(quote)
+                        child.type == MarkdownTokenTypes.DOUBLE_QUOTE -> {
+                            val quote = content.substring(child.startOffset, child.endOffset)
+                            if (quoteStart < 0) {
+                                append(quote)
+                                quoteStart = length
+                            } else {
+                                if (quoteStart < length) {
+                                    addStyle(quoteStyle, quoteStart, length)
+                                }
+                                quoteStart = -1
+                                append(quote)
+                            }
+                            return@markdownAnnotator true
                         }
-                        return@markdownAnnotator true
                     }
-                }
 
-                return@markdownAnnotator false
-            },
-            components = markdownComponents(
-                paragraph = { markdownComponentModel ->
-                    MarkdownParagraph(
-                        markdownComponentModel.content,
-                        markdownComponentModel.node,
-                        modifier = Modifier
-                            .conditional(markdownComponentModel.node.endOffset != markdownComponentModel.content.length)
-                            { padding(bottom = 8.dp) },
-                        style = markdownComponentModel.typography.paragraph
-                    )
+                    return@markdownAnnotator false
                 },
-                codeBlock = { markdownComponentModel ->
-                    MarkdownCodeBlock(
-                        markdownComponentModel.content,
-                        markdownComponentModel.node
-                    ) { code, language, style ->
-                        CustomMarkdownHighlightedCode(
-                            code,
-                            language,
-                            Highlights.Builder(),
-                            style
+                components = markdownComponents(
+                    paragraph = { markdownComponentModel ->
+                        MarkdownParagraph(
+                            markdownComponentModel.content,
+                            markdownComponentModel.node,
+                            modifier = Modifier
+                                .conditional(markdownComponentModel.node.endOffset != markdownComponentModel.content.length)
+                                { padding(bottom = 8.dp) },
+                            style = markdownComponentModel.typography.paragraph
                         )
-                    }
-                },
-                codeFence = { markdownComponentModel ->
-                    MarkdownCodeFence(
-                        markdownComponentModel.content,
-                        markdownComponentModel.node
-                    ) { code, language, style ->
-                        CustomMarkdownHighlightedCode(
-                            code,
-                            language,
-                            Highlights.Builder(),
-                            style
-                        )
-                    }
-                },
-            ),
-        )
+                    },
+                    codeBlock = { markdownComponentModel ->
+                        MarkdownCodeBlock(
+                            markdownComponentModel.content,
+                            markdownComponentModel.node
+                        ) { code, language, style ->
+                            CustomMarkdownHighlightedCode(
+                                code,
+                                language,
+                                Highlights.Builder(),
+                                style
+                            )
+                        }
+                    },
+                    codeFence = { markdownComponentModel ->
+                        MarkdownCodeFence(
+                            markdownComponentModel.content,
+                            markdownComponentModel.node
+                        ) { code, language, style ->
+                            CustomMarkdownHighlightedCode(
+                                code,
+                                language,
+                                Highlights.Builder(),
+                                style
+                            )
+                        }
+                    },
+                ),
+            )
+        }
     }
 }
 
