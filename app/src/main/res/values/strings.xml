@@ -116,6 +116,9 @@
     <string name="repetition_penalty_slope_title">Repetition Penalty Slope</string>
     <string name="top_and_min_p_title">Top P <![CDATA[&]]> Min P</string>
     <string name="save_preset">Save preset</string>
+    <string name="save_preset_as">Save preset as</string>
+    <string name="alert_dialog_title_delete_preset">Delete preset?</string>
+    <string name="alert_dialog_text_delete_preset">\"%1$s\" will be deleted forever</string>
 
     <!--    Chat Screen    -->
     <!--  TopBar Dropdown Menu  -->

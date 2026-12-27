@@ -22,8 +22,11 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -55,8 +58,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ru.kima.intelligentchat.R
 import ru.kima.intelligentchat.common.ComposeString
+import ru.kima.intelligentchat.presentation.common.dialogs.SimpleAlertDialog
 import ru.kima.intelligentchat.presentation.common.util.dpToPx
 import ru.kima.intelligentchat.presentation.connection.presets.horde.edit.events.UserEvent
+import ru.kima.intelligentchat.presentation.ui.components.EditTextDialog
 import ru.kima.intelligentchat.presentation.ui.components.SimpleDropDownMenuItem
 import ru.kima.intelligentchat.presentation.ui.components.SimpleDropdownMenu
 import ru.kima.intelligentchat.presentation.ui.components.TitledFiniteSlider
@@ -74,6 +79,43 @@ fun HordePresetEditScreen(
 ) {
     val scrollBehavior =
         TopAppBarDefaults.pinnedScrollBehavior(rememberTopAppBarState())
+
+    if (state is HordePresetEditScreenState.Preset && state.saveAsDialog) {
+        EditTextDialog(
+            value = state.saveAsName,
+            onValueChange = { onEvent(UserEvent.UpdateSaveAsName(it)) },
+            onAccept = { onEvent(UserEvent.AcceptSaveAsDialog) },
+            onDismiss = { onEvent(UserEvent.DismissSaveAsDialog) },
+            allowDismiss = true,
+            icon = Icons.Filled.SaveAs,
+            textFieldLabel = remember { ComposeString.Resource(R.string.title_label) },
+            confirmButtonEnabled = state.saveAsName.isNotBlank(),
+            trailingIcon = if (state.saveAsName.isNotBlank()) {
+                {
+                    IconButton(onClick = { onEvent(UserEvent.UpdateSaveAsName("")) }) {
+                        Icon(
+                            imageVector = Icons.Filled.Clear,
+                            contentDescription = "Clear"
+                        )
+                    }
+                }
+            } else {
+                null
+            }
+        )
+    }
+
+    if (state is HordePresetEditScreenState.Preset && state.deleteDialog) {
+        SimpleAlertDialog(
+            onConfirm = { onEvent(UserEvent.AcceptDeletePresetDialog) },
+            onDismiss = { onEvent(UserEvent.DismissDeletePresetDialog) },
+            title = stringResource(R.string.alert_dialog_title_delete_preset),
+            text = stringResource(R.string.alert_dialog_text_delete_preset, state.preset.name),
+            icon = Icons.Filled.DeleteForever,
+            confirmText = stringResource(R.string.action_delete),
+            dismissText = stringResource(R.string.action_cancel)
+        )
+    }
 
     Scaffold(
         topBar = {
@@ -93,7 +135,9 @@ fun HordePresetEditScreen(
                     }
                 },
                 actions = {
-                    SimpleDropdownMenu(menuItems = dropDownMenuItems(onEvent))
+                    val canDelete =
+                        (state as? HordePresetEditScreenState.Preset)?.canDelete ?: false
+                    SimpleDropdownMenu(menuItems = dropDownMenuItems(canDelete, onEvent))
                 },
                 scrollBehavior = remember { scrollBehavior },
             )
@@ -123,15 +167,34 @@ fun HordePresetEditScreen(
 
 @Composable
 private fun dropDownMenuItems(
+    canDelete: Boolean,
     onEvent: (UserEvent) -> Unit
-) = remember {
-    listOf(
-        SimpleDropDownMenuItem(
-            ComposeString.Resource(R.string.save_preset),
-            onClick = { onEvent(UserEvent.SavePreset) },
-            iconVector = Icons.Filled.Save
+) = remember(canDelete, onEvent) {
+    buildList {
+        add(
+            SimpleDropDownMenuItem(
+                ComposeString.Resource(R.string.save_preset),
+                onClick = { onEvent(UserEvent.SavePreset) },
+                iconVector = Icons.Filled.Save
+            )
         )
-    )
+        add(
+            SimpleDropDownMenuItem(
+                ComposeString.Resource(R.string.save_preset_as),
+                onClick = { onEvent(UserEvent.SaveAs) },
+                iconVector = Icons.Filled.SaveAs
+            )
+        )
+        if (canDelete) {
+            add(
+                SimpleDropDownMenuItem(
+                    ComposeString.Resource(R.string.action_delete),
+                    onClick = { onEvent(UserEvent.DeletePreset) },
+                    iconVector = Icons.Filled.DeleteForever
+                )
+            )
+        }
+    }
 }
 
 private val samplers = listOf(
