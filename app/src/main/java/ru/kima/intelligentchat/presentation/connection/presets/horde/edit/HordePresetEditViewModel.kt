@@ -4,10 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
+import ru.kima.intelligentchat.domain.horde.useCase.SelectActiveHordePresetUseCase
 import ru.kima.intelligentchat.domain.presets.kobold.model.KoboldPreset
 import ru.kima.intelligentchat.domain.presets.kobold.useCase.GetKoboldPresetUseCase
+import ru.kima.intelligentchat.domain.presets.kobold.useCase.InsertKoboldPresetUseCase
 import ru.kima.intelligentchat.domain.presets.kobold.useCase.UpdateKoboldPresetUseCase
 import ru.kima.intelligentchat.domain.utils.clipIntToRange
 import ru.kima.intelligentchat.domain.utils.swap
@@ -18,19 +20,27 @@ import kotlin.math.sign
 class HordePresetEditViewModel(
     private val savedStateHandle: SavedStateHandle,
     private val updateKoboldPreset: UpdateKoboldPresetUseCase,
+    private val insertKoboldPreset: InsertKoboldPresetUseCase,
+    private val selectActiveHordePreset: SelectActiveHordePresetUseCase,
     getKoboldPreset: GetKoboldPresetUseCase
 ) : ViewModel() {
     private val _preset = MutableStateFlow(KoboldPreset())
-    val state = _preset.map {
-        if (it.id == 0L) {
+    private val saveAsDialog = MutableStateFlow(false)
+    private val saveAsName = MutableStateFlow("")
+    val state = combine(_preset, saveAsDialog, saveAsName) { preset, saveAsDialog, saveAsName ->
+        if (preset.id == 0L) {
             HordePresetEditScreenState.NoPreset
         } else {
-            HordePresetEditScreenState.Preset(it)
+            HordePresetEditScreenState.Preset(
+                preset = preset,
+                saveAsDialog = saveAsDialog,
+                saveAsName = saveAsName
+            )
         }
     }
 
     init {
-        val id = savedStateHandle.get<String>("presetId")?.toLongOrNull()
+        val id = savedStateHandle.get<String>(PRESET_ID_KEY)?.toLongOrNull()
         id?.let {
             viewModelScope.launch {
                 val preset = getKoboldPreset(it)
@@ -43,6 +53,10 @@ class HordePresetEditViewModel(
     fun onEvent(event: UserEvent) {
         when (event) {
             UserEvent.SavePreset -> onSavePreset()
+            UserEvent.SaveAs -> onSaveAs()
+            is UserEvent.UpdateSaveAsName -> saveAsName.value = event.name
+            UserEvent.AcceptSaveAsDialog -> onAcceptSaveAsDialog()
+            UserEvent.DismissSaveAsDialog -> saveAsDialog.value = false
             is UserEvent.EditTitle -> onEditTitle(event.title)
             is UserEvent.EditTemperature -> onEditTemperature(event.temperature)
             is UserEvent.EditTopK -> onEditTopK(event.topK)
@@ -64,6 +78,30 @@ class HordePresetEditViewModel(
 
     private fun onSavePreset() = viewModelScope.launch {
         updateKoboldPreset(_preset.value)
+    }
+
+    private fun onSaveAs() {
+        val preset = _preset.value
+        if (preset.id == 0L) return
+
+        saveAsName.value = preset.name
+        saveAsDialog.value = true
+    }
+
+    private fun onAcceptSaveAsDialog() = viewModelScope.launch {
+        saveAsDialog.value = false
+
+        val name = saveAsName.value
+        if (name.isBlank()) return@launch
+
+        val newId = insertKoboldPreset(
+            _preset.value.copy(id = 0L, name = name)
+        )
+        if (newId <= 0L) return@launch
+
+        selectActiveHordePreset(newId)
+        _preset.value = _preset.value.copy(id = newId, name = name)
+        savedStateHandle[PRESET_ID_KEY] = newId.toString()
     }
 
     private fun onEditTitle(newTitle: String) {
@@ -186,5 +224,9 @@ class HordePresetEditViewModel(
         _preset.value = preset.copy(
             samplerOrder = newSamplerOrder
         )
+    }
+
+    companion object {
+        private const val PRESET_ID_KEY = "presetId"
     }
 }

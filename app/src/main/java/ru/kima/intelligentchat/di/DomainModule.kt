@@ -117,6 +117,7 @@ import ru.kima.intelligentchat.domain.preferences.horde.useCase.UpdateTrustedWor
 import ru.kima.intelligentchat.domain.preferences.horde.useCase.UpdateUserGenerationDetailsUseCase
 import ru.kima.intelligentchat.domain.presets.kobold.repository.KoboldPresetRepository
 import ru.kima.intelligentchat.domain.presets.kobold.useCase.GetKoboldPresetUseCase
+import ru.kima.intelligentchat.domain.presets.kobold.useCase.InsertKoboldPresetUseCase
 import ru.kima.intelligentchat.domain.presets.kobold.useCase.SubscribeToKoboldPresetsUseCase
 import ru.kima.intelligentchat.domain.presets.kobold.useCase.UpdateKoboldPresetUseCase
 import ru.kima.intelligentchat.domain.tokenizer.LlamaTokenizer
@@ -201,6 +202,7 @@ fun domain() = module {
     singleOf(::GetFreeImageNameUseCase)
 
     singleOf(::GetKoboldPresetUseCase)
+    singleOf(::InsertKoboldPresetUseCase)
     singleOf(::SubscribeToKoboldPresetsUseCase)
     singleOf(::UpdateKoboldPresetUseCase)
 

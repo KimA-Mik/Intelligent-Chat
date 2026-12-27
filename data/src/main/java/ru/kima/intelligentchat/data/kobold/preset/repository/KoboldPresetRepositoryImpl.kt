@@ -25,6 +25,10 @@ class KoboldPresetRepositoryImpl(
         return dao.select(id)?.toKoboldPreset()
     }
 
+    override suspend fun insertPreset(preset: KoboldPreset): Long {
+        return dao.insert(preset.toEntity())
+    }
+
     override suspend fun updatePreset(preset: KoboldPreset) {
         dao.update(preset.toEntity())
     }

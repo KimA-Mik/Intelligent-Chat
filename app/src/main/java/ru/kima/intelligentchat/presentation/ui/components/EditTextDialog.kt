@@ -27,7 +27,9 @@ fun EditTextDialog(
     allowDismiss: Boolean = false,
     icon: ImageVector? = null,
     title: ComposeString? = null,
-    textFieldLabel: ComposeString? = null
+    textFieldLabel: ComposeString? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    confirmButtonEnabled: Boolean = true
 ) {
     AlertDialog(
         onDismissRequest = {
@@ -36,7 +38,7 @@ fun EditTextDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onAccept) {
+            TextButton(onClick = onAccept, enabled = confirmButtonEnabled) {
                 Text(text = stringResource(R.string.alert_dialog_accept))
             }
         },
@@ -65,6 +67,7 @@ fun EditTextDialog(
                         Text(text = it.unwrap())
                     }
                 },
+                trailingIcon = trailingIcon,
                 maxLines = MAX_TEMPLATE_TITLE_LINES
             )
         }

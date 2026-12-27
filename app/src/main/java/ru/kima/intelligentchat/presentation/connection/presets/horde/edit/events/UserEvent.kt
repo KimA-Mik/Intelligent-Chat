@@ -2,6 +2,10 @@ package ru.kima.intelligentchat.presentation.connection.presets.horde.edit.event
 
 sealed interface UserEvent {
     data object SavePreset : UserEvent
+    data object SaveAs : UserEvent
+    data class UpdateSaveAsName(val name: String) : UserEvent
+    data object AcceptSaveAsDialog : UserEvent
+    data object DismissSaveAsDialog : UserEvent
     data class EditTitle(val title: String) : UserEvent
     data class EditTemperature(val temperature: Float) : UserEvent
     data class EditTopK(val topK: Int) : UserEvent
