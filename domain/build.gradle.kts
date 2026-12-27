@@ -7,6 +7,7 @@ plugins {
 android {
     namespace = "ru.kima.intelligentchat.domain"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
